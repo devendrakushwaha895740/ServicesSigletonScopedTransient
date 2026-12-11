@@ -1,31 +1,41 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using ServicesSigletonScopedTransient.Services;
 
-namespace ServicesSigletonScopedTransient.Controllers
+namespace ServicesSigletonScopedTransient.Controllers;
+
+public record FormInputModel(string? Name, string? Note);
+
+[Route("[controller]")]
+public class LifeTimeViewController : Controller
 {
-    //Testing by Devendra 
-    [Route("api/[controller]")]
-    [ApiController]
-    public class LifeTimeController : ControllerBase
+    private readonly IMyServices _services1;
+    private readonly IMyServices _services2;
+
+    public LifeTimeViewController(IMyServices services1, IMyServices services2)
     {
-        public readonly IMyServices _Services1;
-        public readonly IMyServices _Services2;
+        _services1 = services1;
+        _services2 = services2;
+    }
 
-        public LifeTimeController(IMyServices service1,IMyServices service2)
+    [HttpGet("form")]
+    public IActionResult Form()
+    {
+        return View(new FormInputModel("", ""));
+    }
+
+    [HttpPost("form")]
+    public IActionResult Form([FromForm] FormInputModel model)
+    {
+        if (string.IsNullOrWhiteSpace(model.Name))
         {
-            _Services1 = service1;
-            _Services2 = service2;
+            ModelState.AddModelError(nameof(model.Name), "Name zaroori hai");
+            return View(model);
         }
 
-        [HttpGet]
-        public IActionResult Get()
-        {
-            return Ok(new
-            {
-                Service1 = _Services1.GetInstanceID(),
-                Service2 = _Services2.GetInstanceID()
-            });
-        }
+        ViewBag.SubmittedMessage = $"Received from {model.Name} (Note: {model.Note ?? "None"})";
+        ViewBag.Service1Id = _services1.GetInstanceID();
+        ViewBag.Service2Id = _services2.GetInstanceID();
+
+        return View(model);
     }
 }
